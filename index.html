@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Restaurant ordering demo</title>
+<meta name="claude:search" content="A café table ordering demo in olive, beige and chocolate. Browse and search a menu, add notes, order, track progress, call a waiter and view bills, with kitchen, sales, QR and setup screens. It runs on one device.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,500&family=Karla:wght@400;700&display=swap');
+:root{color-scheme:light;--bg:#eee3cc;--card:#faf4e6;--ink:#3b2416;--line:#cdb891;--go:#59672a;--on:#faf4e6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#21140c;--card:#342218;--ink:#f0e5cd;--line:#634832;--go:#b9c670;--on:#21140c}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#21140c;--card:#342218;--ink:#f0e5cd;--line:#634832;--go:#b9c670;--on:#21140c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Karla,system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1rem 1rem 6rem}
+h1,h2,h3{font-family:'Playfair Display',Georgia,serif;margin:.4rem 0;line-height:1.2}
+header{background:#3b2416;color:#f0e5cd;text-align:center;padding:1.6rem 1rem;border:6px double #b08a58;overflow-wrap:anywhere}
+header i{font-family:'Playfair Display',serif}
+nav{display:flex;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:2;border-bottom:2px solid var(--ink)}
+nav button{flex:1;border:0;background:none;padding:.7rem 0;border-bottom:4px solid transparent}
+nav button.on{border-color:var(--go);font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:.45rem .7rem}
+button{cursor:pointer;transition:transform .15s}
+button:active{transform:scale(.9)}
+button.go{background:var(--go);color:var(--on);border-color:var(--go);font-weight:700}
+input,textarea{width:100%;margin:.3rem 0}
+.chips{display:flex;gap:.4rem;flex-wrap:wrap;margin:.5rem 0}
+.chips .on{background:var(--ink);color:var(--bg)}
+.dish{padding:.9rem 0;border-bottom:1px dashed var(--line)}
+.line{display:flex;align-items:baseline;gap:.4rem}
+.line u{flex:1;border-bottom:2px dotted var(--line)}
+.ticket{background:var(--card);padding:1rem;margin:1rem 0;box-shadow:0 8px 18px #2a160a30;border-top:6px solid var(--go)}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.bar b{display:block;height:100%;background:var(--go);animation:fill .8s ease}
+#cart{position:fixed;left:1rem;right:1rem;bottom:calc(env(safe-area-inset-bottom,0px) + .8rem);max-width:28rem;margin:auto;padding:.9rem;z-index:3}
+#alert{position:fixed;top:env(safe-area-inset-top,0px);left:.8rem;right:.8rem;z-index:4;background:#8c2f1b;color:#fff;padding:1rem;text-align:center;font-weight:700;animation:drop .4s}
+#alert:empty,#cart:empty{display:none}
+.in>*{animation:rise .45s ease both}.in>:nth-child(2){animation-delay:.06s}.in>:nth-child(3){animation-delay:.12s}.in>:nth-child(n+4){animation-delay:.18s}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+@keyframes drop{from{transform:translateY(-120%)}}
+@keyframes fill{from{width:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+main{padding-bottom:11rem}
+header{background:radial-gradient(circle at 100% 0,#d9a84e 0 22%,transparent 23%),#59672a;color:#faf4e6;border:0;border-radius:0 0 45% 12%/0 0 35% 20%;text-align:left;padding:1.8rem 1.2rem 2.4rem}
+nav{position:fixed;top:auto;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);border-bottom:0;padding-bottom:env(safe-area-inset-bottom,0px);font-size:.85rem}
+#cart{bottom:calc(env(safe-area-inset-bottom,0px) + 3.8rem);border-radius:30px;background:#3b2416;border-color:#b08a58;color:#faf4e6}
+.chips button{border-radius:30px}
+#list{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.dish{background:var(--card);border:0;border-radius:18px;padding:.5rem;box-shadow:0 6px 16px #3b241622}
+.dish h3{font-size:1rem}
+.pic{display:grid;place-items:center;width:100%;aspect-ratio:1;border:0;border-radius:14px;background:#e6d6b8;padding:0;overflow:hidden}
+.pic span{display:grid;place-items:center;width:72%;aspect-ratio:1;border-radius:50%;background:#2f2a26;font-size:3rem;box-shadow:0 10px 14px #0005}
+.pic img{width:100%;height:100%;object-fit:cover}
+.add{float:right;border-radius:50%;width:2.3rem;height:2.3rem;padding:0;background:#3b2416;color:#faf4e6}
+#intro,#sheet{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:flex-end;padding:1.5rem 1.5rem calc(env(safe-area-inset-bottom,0px) + 1.5rem)}
+#intro{background:radial-gradient(circle at 50% 42%,#d9a84e 0 24%,#faf4e6 25% 29%,#59672a 30%);color:#faf4e6;animation:rise .6s}
+#intro h2{font-size:2.3rem}
+#sheet{background:#0007}
+#sheet:empty{display:none}
+#sheet>div{background:var(--card);margin:0 auto;width:100%;max-width:28rem;border-radius:26px;padding:1.2rem;max-height:90%;overflow:auto;animation:rise .35s}
+#sheet .pic{width:55%;margin:auto}
+.edit{display:block;min-height:1.6em;cursor:text}
+.edit:empty::before{content:attr(data-ph);opacity:.7}
+#special{border:2px dashed var(--line);border-radius:14px;padding:.8rem;white-space:pre-wrap}
+#special.view{border-style:solid;background:var(--card)}
+#special.view:empty,#special[hidden]{display:none}
+#hero{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);width:40vw;max-width:220px;max-height:40vw;overflow:hidden;text-align:center;color:#3b2416;font:700 1.3rem/1.3 'Playfair Display',serif;overflow-wrap:anywhere;animation:none}
+#intro button{background:#3b2416;color:#faf4e6;border-radius:30px;padding:.9rem;font-weight:700}
+</style></head><body>
+<div id="alert" role="alert"></div>
+<div id="intro"><div id="hero" class="edit" data-ph="Click here to add text"></div><h2>Good food brings people together.</h2><p>Freshly made, just for you.</p><button onclick="this.parentNode.remove()">Get started →</button></div>
+<div id="sheet"></div>
+<main><header><h1 id="name"></h1><i id="tag" class="edit" data-ph="Click here to add a tagline"></i></header><nav id="nav"></nav><p id="special" class="edit" data-ph="Click here to add today's special or an offer"></p><div id="view"></div></main>
+<button id="cart" class="go"></button>
+<script>
+const KEY='resto-v2',STEPS=['Received','Cooking','Ready','Served'];
+const LINK=/claude/.test(location.hostname)?'https://claude.ai/artifact/8Tq5ofvGWzWGoTbewEzz5v':location.href.split('#')[0];
+let s={name:'My Café',menu:[['Chicken momo',180,'Snacks'],['Veg momo',130,'Snacks'],['Chicken chowmein',160,'Meals'],['Veg thali',250,'Meals'],['Milk tea',40,'Drinks'],['Cold coffee',150,'Drinks']],orders:[],calls:[],off:[],ev:{}};
+const hash=()=>Number((location.hash.match(/^#table-(\d+)$/)||[])[1]);
+let tab='Menu',table=hash()||1,cart={},notes={},cat='All',find='',audio,timer,last;
+const $=i=>document.getElementById(i);
+const load=()=>{try{const v=localStorage.getItem(KEY);if(v)s=JSON.parse(v)}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const sum=a=>a.reduce((t,x)=>t+x[1]*x[2],0);
+const lines=a=>a.map(x=>`<div class="line">${x[2]} × ${esc(x[0])}<u></u>Rs. ${x[1]*x[2]}</div>${x[3]?`<small>Note: ${esc(x[3])}</small>`:''}`).join('');
+addEventListener('click',()=>{try{audio=audio||new AudioContext();audio.resume()}catch(e){}},true);
+function ring(m){$('alert').textContent=m;clearTimeout(timer);timer=setTimeout(()=>$('alert').textContent='',4000);if(!audio)return;[660,880,1100].forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.18;o.frequency.value=f;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.4)})}
+function notify(m){s.ev={id:Date.now(),m};save();ring(m);draw()}
+const icon=d=>({Drinks:'☕',Snacks:'🥟',Meals:'🍛',Desserts:'🍰'}[d[2]]||'🍽️');
+const pic=d=>(s.img||{})[d[0]]?`<img src="${s.img[d[0]]}" alt="">`:`<span>${icon(d)}</span>`;
+function dishes(){return s.menu.map((d,i)=>[d,i]).filter(([d])=>(cat=='All'||d[2]==cat)&&d[0].toLowerCase().includes(find.toLowerCase())).map(([d,i])=>{const off=s.off.includes(d[0]);return`<div class="dish"><button class="pic" aria-label="View ${esc(d[0])}" ${off?'disabled':''} onclick="view(${i})">${pic(d)}</button><h3>${esc(d[0])}</h3>${off?'<i>Sold out</i>':`<button class="add" aria-label="Add ${esc(d[0])}" onclick="add(${i},1)">+</button><b>Rs. ${d[1]}</b><br>${cart[i]?`<button aria-label="Remove one" onclick="add(${i},-1)">−</button> ${cart[i]} in order`:'&nbsp;'}`}</div>`}).join('')||'<p>No dish found.</p>'}
+let choice='';
+function view(i){const d=s.menu[i],opts=d[2]=='Drinks'?['No sugar','Less sugar','Regular','Extra sweet']:d[2]=='Desserts'?['Regular','Extra sauce']:['Mild','Regular','Spicy'];choice='Regular';$('sheet').innerHTML=`<div><button aria-label="Close" onclick="$('sheet').innerHTML=''">←</button><div class="pic">${pic(d)}</div><h2>${esc(d[0])}</h2><b>Rs. ${d[1]}</b><div class="chips">${opts.map(o=>`<button class="${o==choice?'on':''}" onclick="choice=this.textContent;for(const b of this.parentNode.children)b.className=b==this?'on':''">${o}</button>`).join('')}</div><input id="note" placeholder="Note for the kitchen"><button class="go" style="width:100%" onclick="notes[${i}]=[choice,$('note').value].filter(Boolean).join(', ');$('sheet').innerHTML='';add(${i},1)">Add to order · Rs. ${d[1]}</button></div>`}
+function photo(i,f){if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),m=Math.min(im.width,im.height);c.width=c.height=360;c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,360,360);s.img=s.img||{};s.img[s.menu[i][0]]=c.toDataURL('image/jpeg',.7);URL.revokeObjectURL(im.src);save();ring('Photo added')};im.src=URL.createObjectURL(f)}
+function draw(){
+ $('name').textContent=s.name;
+ for(const id of ['tag','special']){const e=$(id);e.contentEditable=!hash();e.classList.toggle('view',!!hash());if(document.activeElement!=e)e.textContent=(s.t||{})[id]??(id=='tag'?'Order from your table':'');e.oninput=()=>{s.t=s.t||{};s.t[id]=e.innerText.trim();if(!s.t[id])e.textContent='';save()}}
+ $('special').hidden=tab!='Menu';
+ $('nav').innerHTML=['Menu','Bill','Kitchen','Sales','QR','Setup'].map(t=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';draw()">${t}</button>`).join('');
+ const mine=s.orders.filter(o=>o.table==table&&!o.paid),v=$('view');let h='';
+ const pick=`<p>Table <select onchange="table=+this.value;cart={};draw()">${[...new Set([1,2,3,4,5,6,7,8,table])].map(n=>`<option ${n==table?'selected':''}>${n}</option>`).join('')}</select> <button onclick="if(!s.calls.includes(table))s.calls.push(table);notify('Table '+table+' is calling a waiter')">Call waiter</button></p>`;
+ if(tab=='Menu')h=pick+mine.map(o=>`<div class="ticket">Order #${o.no}: <b>${STEPS[o.step]}</b><div class="bar"><b style="width:${(o.step+1)*25}%"></b></div></div>`).join('')+`<input aria-label="Search dishes" placeholder="Search dishes" value="${esc(find)}" oninput="find=this.value;$('list').innerHTML=dishes()"><div class="chips">${['All',...new Set(s.menu.map(d=>d[2]))].map(c=>`<button class="${c==cat?'on':''}" data-c="${esc(c)}" onclick="cat=this.dataset.c;draw()">${esc(c)}</button>`).join('')}</div><div id="list">${dishes()}</div>`;
+ if(tab=='Bill'){const a=mine.flatMap(o=>o.items);h=pick+(a.length?`<div class="ticket"><h2>Table ${table}</h2>${lines(a)}<h2>Total Rs. ${sum(a)}</h2><p>Split between <input type="number" min="1" value="1" oninput="$('each').textContent=Math.ceil(${sum(a)}/Math.max(1,this.value))"> Each pays Rs. <b id="each">${sum(a)}</b></p><button onclick="notify('Table ${table} asked for the bill')">Ask for bill</button> <button class="go" onclick="s.orders.forEach(o=>{if(o.table==table)o.paid=true});save();draw()">Staff: mark paid</button></div>`:'<p>Nothing to bill yet.</p>')}
+ if(tab=='Kitchen')h=s.calls.map(n=>`<div class="ticket"><b>Table ${n} needs a waiter</b> <button onclick="s.calls=s.calls.filter(x=>x!=${n});save();draw()">Done</button></div>`).join('')+(s.orders.map((o,i)=>o.step<3&&!o.paid?`<div class="ticket"><h3>#${o.no} · Table ${o.table}</h3><small>${Math.floor((Date.now()-o.at)/60000)} min ago</small>${lines(o.items)}<p><button class="go" onclick="s.orders[${i}].step++;save();draw()">Mark ${STEPS[o.step+1].toLowerCase()}</button></p></div>`:'').join('')||'<p>No open orders.</p>');
+ if(tab=='Sales'){const a=s.orders.filter(o=>o.paid).flatMap(o=>o.items),q={};a.forEach(x=>q[x[0]]=(q[x[0]]||0)+x[2]);const top=Object.entries(q).sort((x,y)=>y[1]-x[1]),max=top[0]?top[0][1]:1;h=`<div class="ticket">Paid sales<h2>Rs. ${sum(a)}</h2></div><h3>Best sellers</h3>`+(top.map(([n,c])=>`<p>${esc(n)}: ${c}</p><div class="bar"><b style="width:${c/max*100}%"></b></div>`).join('')||'<p>Mark a bill paid to see sales.</p>')}
+ if(tab=='QR')h=[1,2,3,4,5,6,7,8].map(n=>`<div class="ticket"><h2>Table ${n}</h2><div id="q${n}" style="background:#fff;padding:12px;width:184px"></div></div>`).join('');
+ if(tab=='Setup')h=`<p>Café name</p><input id="n" value="${esc(s.name)}"><p>One per line: name, price, category</p><textarea id="m" rows="7">${esc(s.menu.map(d=>d.join(', ')).join('\n'))}</textarea><button class="go" onclick="setup()">Save menu</button><h3>Dish photos</h3>${s.menu.map((d,i)=>`<p>${esc(d[0])}<input type="file" accept="image/*" onchange="photo(${i},this.files[0])"></p>`).join('')}<h3>Sold out</h3><div class="chips">${s.menu.map((d,i)=>`<button class="${s.off.includes(d[0])?'on':''}" onclick="sold(${i})">${esc(d[0])}</button>`).join('')}</div>`;
+ v.className=tab!=last?'in':'';last=tab;v.innerHTML=h;
+ if(tab=='QR')for(let n=1;n<=8;n++){const q=$('q'+n);if(window.QRCode)new QRCode(q,{text:LINK+'#table-'+n,width:160,height:160});else q.textContent='QR did not load'}
+ const c=Object.keys(cart).filter(i=>cart[i]);
+ $('cart').textContent=tab=='Menu'&&c.length?`Place order · ${c.reduce((t,i)=>t+cart[i],0)} items · Rs. ${c.reduce((t,i)=>t+s.menu[i][1]*cart[i],0)}`:'';
+}
+function add(i,n){cart[i]=Math.max(0,(cart[i]||0)+n);draw()}
+$('cart').onclick=()=>{const items=Object.keys(cart).filter(i=>cart[i]&&!s.off.includes(s.menu[i][0])).map(i=>[s.menu[i][0],s.menu[i][1],cart[i],notes[i]||'']);if(!items.length)return;s.orders.push({no:101+s.orders.length,table,items,step:0,at:Date.now()});cart={};notes={};scrollTo({top:0,behavior:'smooth'});notify('New order from table '+table)};
+function sold(i){const n=s.menu[i][0];s.off=s.off.includes(n)?s.off.filter(x=>x!=n):[...s.off,n];save();draw()}
+function setup(){const m=$('m').value.split('\n').map(l=>{const p=l.split(',').map(x=>x.trim());return[p[0],Number(p[1]),p[2]||'Menu']}).filter(d=>d[0]&&d[1]>0);if(m.length)s.menu=m;s.name=$('n').value.trim()||s.name;cart={};notes={};cat='All';tab='Menu';save();draw()}
+addEventListener('storage',()=>{const id=s.ev.id;load();if(s.ev.id!=id)ring(s.ev.m);if(tab!='Setup')draw()});
+addEventListener('hashchange',()=>{if(hash()){table=hash();cart={};tab='Menu';draw()}});
+load();if(hash())$('intro').remove();else{const e=$('hero');e.contentEditable=true;e.textContent=(s.t||{}).hero||'';e.oninput=()=>{s.t=s.t||{};s.t.hero=e.innerText.trim();if(!s.t.hero)e.textContent='';save()}}draw();setInterval(()=>{if(tab=='Kitchen')draw()},30000);
+</script></body></html>
